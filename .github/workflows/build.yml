@@ -1,0 +1,35 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          for z in *.zip; do unzip -o "$z"; done
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build APK
+        run: |
+          flutter create build_app --platforms=android --project-name quiz_app
+          rm -rf build_app/lib
+          cp -r quiz_app/lib build_app/lib
+          cd build_app
+          flutter pub add go_router google_fonts
+          flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quiz-app-apk
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
